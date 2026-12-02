@@ -479,7 +479,7 @@ let editingDate=false;
 $("app").appendChild(tpl.content.cloneNode(true));
 
 /* ---------- Mémoire partagée : Firebase Realtime Database (API REST) ---------- */
-const DB_URL="";   // adresse de la base Firebase
+const DB_URL="https://dej-lpb-default-rtdb.europe-west1.firebasedatabase.app";   // base Firebase de Rodrigue (règles : seule la branche lpb est ouverte)
 const ROOT="lpb";
 const QKEY="lpb-ops";
 function loadQ(){try{return JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){return[]}}

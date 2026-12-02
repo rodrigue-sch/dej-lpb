@@ -7,7 +7,7 @@ Site d'un déjeuner entre amis (groupe WhatsApp « LPB #10 »), le dimanche 6 d�
 
 ## Mémoire partagée
 
-- Firebase Realtime Database de Rodrigue, en « mode test » (lecture et écriture ouvertes, 30 jours). Adresse dans la constante `DB_URL` de `index.html`. Vide = « mode essai », rien n'est partagé.
+- Firebase Realtime Database de Rodrigue (projet `dej-lpb`, europe-west1, forfait Spark gratuit), adresse dans `DB_URL` de `index.html`. Règles : seule la branche `lpb` est ouverte, lecture pour tous, écriture jusqu au 15/01/2027 puis verrouillée. `DB_URL` vide = « mode essai ».
 - API REST, pas de SDK. Chaque action écrit à sa propre adresse (`lpb/claims/<plat>~<prénom>`, `lpb/votes/<prénom>`, etc.) : deux personnes qui cliquent en même temps ne s'écrasent pas. Les actions attendent dans `localStorage` (`lpb-ops`) tant qu'elles ne sont pas envoyées.
 - Ce qui vient de la base est écrit par n'importe quel visiteur : tout passe par `fromRemote()` (champs simples, textes coupés) et s'affiche échappé.
 
