@@ -11,6 +11,8 @@ Site d'un déjeuner entre amis (groupe WhatsApp « LPB #10 »), le dimanche 6 d�
 - API REST, pas de SDK. Chaque action écrit à sa propre adresse (`lpb/claims/<plat>~<prénom>`, `lpb/votes/<prénom>`, etc.) : deux personnes qui cliquent en même temps ne s'écrasent pas. Les actions attendent dans `localStorage` (`lpb-ops`) tant qu'elles ne sont pas envoyées.
 - Ce qui vient de la base est écrit par n'importe quel visiteur : tout passe par `fromRemote()` (champs simples, textes coupés) et s'affiche échappé.
 
+- Retirer (02/12/2026) : bouton « Retirer » en deux appuis (« Confirmer ? ») sur chaque plat, idée, cadeau et dépense. Un plat du menu de base retiré va dans `lpb/hidden` (avec « Remettre ») et ses preneurs sont effacés. Plus de case € dans le menu : chacun note ce qu'il a payé dans « Les comptes ».
+
 ## Règles
 
 - **Ne jamais nommer l'app d'où vient la musique**, ni dans le site ni dans le code : les morceaux gardent leurs titres neutres (même règle que la « Night radio » de Secrets GTA 6).

@@ -139,7 +139,14 @@ section{display:grid;gap:18px;scroll-margin-top:16px}
 .taker{display:inline-flex;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--purple);border-radius:6px;padding:4px 6px 4px 10px;font-size:13px;font-weight:600}
 .taker .amt{width:76px;border:1px solid var(--line);border-radius:4px;padding:2px 8px;background:var(--night);font-size:12px;text-align:right}
 .taker .amt-ro{font-weight:500;color:var(--good);font-size:12px;padding-right:6px}
-.x{border:0;background:none;color:var(--muted);font-size:16px;line-height:1;padding:0 4px}
+.x{border:0;background:none;color:var(--muted);font-size:19px;line-height:1;padding:0 6px}
+.rm{border:1px solid var(--line);background:none;color:var(--muted);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.rm:hover{border-color:var(--bad);color:var(--bad)}
+.rm.armed{background:var(--bad);border-color:var(--bad);color:#1A0B33}
+.item-side{display:flex;gap:8px;align-items:center;flex:none}
+.hidden-items{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.hidden-items .chip{display:inline-flex;gap:8px;align-items:center;opacity:.8}
+.hidden-items button{border:0;background:none;color:var(--cyan);font-weight:700;text-decoration:underline;padding:0;font-size:13px}
 .x:hover{color:var(--bad)}
 .take{border:1.5px dashed var(--cyan);color:var(--cyan);background:none;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:700}
 .take:hover{background:var(--cyan);color:var(--night);border-style:solid}
@@ -316,13 +323,14 @@ footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
       <figure class="snap"><img src="photos/p15.jpg" alt="Le chef de l'apéro" loading="lazy"><figcaption>Le chef de l'apéro</figcaption></figure>
       <p class="eyebrow">Au menu</p>
       <h2 id="menu-t">Qui ramène quoi</h2>
-      <p class="sub">Les losanges indiquent combien de personnes il faut sur chaque plat. Le montant peut attendre : mets-le après tes courses à côté de ton prénom, il part direct dans les comptes.</p>
+      <p class="sub">Les losanges indiquent combien de personnes il faut sur chaque plat. Ce que tu as dépensé se note plus tard, dans « Les comptes ».</p>
     </div>
     <div class="courses" id="courses"></div>
     <form class="line-form idea-form" id="idea-form" autocomplete="off">
       <input id="idea-label" placeholder="Une idée en plus ? (bûche, clémentines, enceinte…)" aria-label="Quelque chose à ramener en plus" required>
       <button class="btn cyan" type="submit">Ajouter au menu</button>
     </form>
+    <div class="hidden-items" id="hidden-items" hidden></div>
     <div class="missing" id="missing"></div>
   </section>
 
@@ -348,8 +356,8 @@ footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
           <thead><tr><th>Qui</th><th class="r">A payé</th><th class="r">Sa part</th><th class="r">Solde</th></tr></thead>
           <tbody id="balances"></tbody>
         </table></div>
-        <h3>Autres dépenses</h3>
-        <p class="note">Glaçons, pain, location, essence… ce qui n'est pas dans le menu.</p>
+        <h3>Ce que chacun a payé</h3>
+        <p class="note">Après tes courses, ajoute ici ce que tu as payé : ton plat, les glaçons, l'essence… Le partage se calcule tout seul.</p>
         <div id="extras"></div>
         <form class="extra-form" id="extra-form" autocomplete="off">
           <select name="who" id="extra-who" aria-label="Qui a payé"></select>
@@ -463,9 +471,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n||0);
 const itemById=id=>{for(const c of courses())for(const it of c.items)if(it.id===id)return it;return null};
 function courses(){
-  return state.ideas.length?MENU.concat([{course:"Idées en plus",note:"proposées par la bande",items:state.ideas.map(i=>({id:i.id,label:i.label,need:1,custom:true}))}]):MENU;
+  const base=MENU.map(c=>({...c,items:c.items.filter(it=>!state.hidden.includes(it.id))})).filter(c=>c.items.length);
+  return state.ideas.length?base.concat([{course:"Idées en plus",note:"proposées par la bande",items:state.ideas.map(i=>({id:i.id,label:i.label,need:1,custom:true}))}]):base;
 }
-function norm(st){["ideas","gifts","claims","extras","absent"].forEach(k=>{if(!Array.isArray(st[k]))st[k]=[]});if(!st.votes||typeof st.votes!=="object"||Array.isArray(st.votes))st.votes={};return st}
+function norm(st){["ideas","gifts","claims","extras","absent","hidden"].forEach(k=>{if(!Array.isArray(st[k]))st[k]=[]});if(!st.votes||typeof st.votes!=="object"||Array.isArray(st.votes))st.votes={};return st}
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const stateEl=$("state"), tpl=$("tpl"), jsEl=$("js"), cssEl=$("css");
@@ -500,6 +509,7 @@ function applyOp(st,op){
     case "date": if(st.date===op.v)return false; st.date=op.v; return true;
     case "idea": if(st.ideas.some(i=>i.id===op.x.id))return false; st.ideas.push(op.x); return true;
     case "delIdea":{const i=st.ideas.findIndex(x=>x.id===op.id); if(i<0)return false; st.ideas.splice(i,1); st.claims=st.claims.filter(c=>c.item!==op.id); return true}
+    case "hide":{const has=st.hidden.includes(op.id); if(has===op.on)return false; st.hidden=op.on?st.hidden.concat(op.id):st.hidden.filter(x=>x!==op.id); if(op.on)st.claims=st.claims.filter(c=>c.item!==op.id); return true}
     case "gift": if(st.gifts.some(g=>g.id===op.x.id))return false; st.gifts.push(op.x); return true;
     case "delGift":{const i=st.gifts.findIndex(x=>x.id===op.id); if(i<0)return false; st.gifts.splice(i,1); Object.keys(st.votes).forEach(v=>{if(st.votes[v]===op.id)delete st.votes[v]}); return true}
     case "vote":{const cur=st.votes[op.voter]||null; if(cur===op.gift)return false; if(op.gift)st.votes[op.voter]=op.gift; else delete st.votes[op.voter]; return true}
@@ -520,6 +530,7 @@ function reqs(op){
     case "date": return [["PUT","date",op.v]];
     case "idea": return [["PUT","ideas/"+fkey(op.x.id),Object.assign({},op.x,{t:ts})]];
     case "delIdea": return [["DELETE","ideas/"+fkey(op.id)]].concat((op.claims||[]).map(w=>["DELETE","claims/"+ckey(op.id,w)]));
+    case "hide": return op.on?[["PUT","hidden/"+fkey(op.id),{id:op.id,t:ts}]].concat((op.claims||[]).map(w=>["DELETE","claims/"+ckey(op.id,w)])):[["DELETE","hidden/"+fkey(op.id)]];
     case "gift": return [["PUT","gifts/"+fkey(op.x.id),Object.assign({},op.x,{t:ts})]];
     case "delGift": return [["DELETE","gifts/"+fkey(op.id)]].concat((op.voters||[]).map(v=>["DELETE","votes/"+fkey(v)]));
     case "vote": return op.gift?[["PUT","votes/"+fkey(op.voter),{voter:op.voter,gift:op.gift}]]:[["DELETE","votes/"+fkey(op.voter)]];
@@ -538,6 +549,7 @@ function fromRemote(tree){
   st.extras=list(t.extras).filter(x=>str(x.id)&&str(x.label)).map(x=>({id:str(x.id),who:str(x.who),label:str(x.label),amount:Math.max(0,+x.amount||0)}));
   st.ideas=list(t.ideas).filter(x=>str(x.id)&&str(x.label)).map(x=>({id:str(x.id),label:str(x.label)}));
   st.gifts=list(t.gifts).filter(x=>str(x.id)&&str(x.label)).map(x=>({id:str(x.id),who:str(x.who),label:str(x.label)}));
+  st.hidden=list(t.hidden).map(h=>str(h.id)).filter(Boolean);
   st.votes={}; list(t.votes).forEach(v=>{if(str(v.voter)&&str(v.gift))st.votes[str(v.voter)]=str(v.gift)});
   return st;
 }
@@ -734,6 +746,24 @@ function renderMe(){
     : "Tout ce que tu fais est enregistré <strong>pour tout le monde, en direct</strong>."+(pend?" ("+pend+" en cours d'envoi)":"");
 }
 
+/* Bouton « Retirer » en deux temps : un premier appui demande confirmation */
+let armed=null, armTimer=null;
+function rmBtn(key,label){return '<button type="button" class="rm'+(armed===key?' armed':'')+'" data-rm="'+esc(key)+'" aria-label="'+esc(label)+'">'+(armed===key?'Confirmer ?':'Retirer')+'</button>'}
+function doRemove(key){
+  const i=key.indexOf(":"), type=key.slice(0,i), id=key.slice(i+1);
+  if(type==="item"){
+    const it=itemById(id); if(!it)return;
+    const who=state.claims.filter(c=>c.item===id).map(c=>c.who);
+    if(it.custom)act("🗑️ Idée retirée : "+it.label,{t:"delIdea",id,claims:who});
+    else act("🗑️ Retiré du menu : "+it.label,{t:"hide",id,on:true,claims:who});
+  }else if(type==="gift"){
+    const g=state.gifts.find(x=>x.id===id); if(!g)return;
+    act("🗑️ Cadeau retiré : "+g.label,{t:"delGift",id,voters:Object.keys(state.votes).filter(v=>state.votes[v]===id)});
+  }else if(type==="extra"){
+    const x=state.extras.find(x=>xkey(x)===id); if(!x)return;
+    act("🗑️ Dépense retirée : "+x.label,{t:"delExtra",key:id});
+  }
+}
 function renderMenu(){
   const w=mode==="write";
   $("courses").innerHTML=courses().map(c=>{
@@ -741,17 +771,18 @@ function renderMenu(){
       const cl=state.claims.map((x,i)=>({...x,i})).filter(x=>x.item===it.id);
       const dots=Array.from({length:Math.max(it.need,cl.length)},(_,k)=>'<i class="'+(k<cl.length?"on":"")+'"></i>').join("");
       const takers=cl.map(x=>{
-        const amt=w
-          ? '<input class="amt num" data-amount="'+x.i+'" inputmode="decimal" placeholder="€" value="'+(x.amount>0?String(x.amount).replace(".",","):"")+'" aria-label="Dépensé par '+esc(x.who)+'">'
-          : (x.amount>0?'<span class="amt-ro num">'+eur(x.amount)+'</span>':(x.who===me?'<input class="amt num" data-amount="'+x.i+'" inputmode="decimal" placeholder="€" aria-label="Ce que tu as dépensé">':""));
-        return '<span class="taker">'+esc(x.who)+amt+(w?'<button type="button" class="x" data-unclaim="'+x.i+'" aria-label="Retirer '+esc(x.who)+'">×</button>':'')+'</span>';
+        const amt=x.amount>0?'<span class="amt-ro num">'+eur(x.amount)+'</span>':'';  // les montants se saisissent dans « Les comptes »
+        return '<span class="taker">'+esc(x.who)+amt+(w?'<button type="button" class="x" data-unclaim="'+x.i+'" title="'+esc(x.who)+' n\'apporte plus ce plat" aria-label="'+esc(x.who)+' n\'apporte plus ce plat">×</button>':'')+'</span>';
       }).join("");
       const mine=cl.some(x=>x.who===me);
       const btn=mine?"":'<button type="button" class="take" data-claim="'+it.id+'">'+(w&&me?"+ "+esc(me):"Je prends")+'</button>';
-      return '<div class="item"><div class="item-top"><span class="item-name">'+esc(it.label)+(it.custom&&w?' <button type="button" class="x" data-del-idea="'+esc(it.id)+'" aria-label="Retirer cette idée">×</button>':'')+'</span><span class="slots" title="'+cl.length+' sur '+it.need+'">'+dots+'</span></div><div class="takers">'+takers+btn+'</div></div>';
+      return '<div class="item"><div class="item-top"><span class="item-name">'+esc(it.label)+'</span><span class="item-side"><span class="slots" title="'+cl.length+' sur '+it.need+'">'+dots+'</span>'+rmBtn("item:"+it.id,"Retirer « "+it.label+" » du menu")+'</span></div><div class="takers">'+takers+btn+'</div></div>';
     }).join("");
     return '<article class="course"><div class="course-head"><h3>'+esc(c.course)+'</h3>'+(c.note?'<small>'+esc(c.note)+'</small>':'')+'</div>'+items+'</article>';
   }).join("");
+  const hid=state.hidden.map(id=>{for(const c of MENU)for(const it of c.items)if(it.id===id)return it;return null}).filter(Boolean);
+  $("hidden-items").hidden=!hid.length;
+  $("hidden-items").innerHTML='Retirés du menu :'+hid.map(it=>'<span class="chip">'+esc(it.label)+'<button type="button" data-unhide="'+esc(it.id)+'">Remettre</button></span>').join("");
   const free=present().filter(p=>!state.claims.some(c=>c.who===p));
   $("missing").innerHTML = free.length
     ? '<h3>Pas encore positionnés ('+free.length+')</h3><div class="chips">'+free.map(p=>'<span class="chip">'+esc(p)+'</span>').join("")+'</div>'
@@ -771,7 +802,7 @@ function renderCount(){
   }).join("");
   $("balances").innerHTML=a.rows.map(r=>'<tr><td>'+esc(r.p)+'</td><td class="r num">'+eur(r.paid)+'</td><td class="r num">'+eur(r.part)+'</td><td class="r num '+(r.bal>0.005?"pos":r.bal<-0.005?"neg":"")+'">'+(r.bal>0.005?"+":"")+eur(r.bal)+'</td></tr>').join("");
   $("extras").innerHTML = state.extras.length
-    ? '<div class="tbl-wrap"><table><tbody>'+state.extras.map((x,i)=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.who)+'</td><td class="r num">'+eur(x.amount)+'</td><td class="r">'+(w?'<button type="button" class="x" data-del-extra="'+i+'" aria-label="Supprimer">×</button>':'')+'</td></tr>').join("")+'</tbody></table></div>'
+    ? '<div class="tbl-wrap"><table><tbody>'+state.extras.map((x,i)=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(x.who)+'</td><td class="r num">'+eur(x.amount)+'</td><td class="r">'+rmBtn("extra:"+xkey(x),"Retirer cette dépense")+'</td></tr>').join("")+'</tbody></table></div>'
     : '<p class="empty">Aucune pour l\'instant.</p>';
   const sel=$("extra-who"), cur=sel.value||me||"";
   sel.innerHTML='<option value="">Qui a payé ?</option>'+state.people.map(p=>'<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>').join("");
@@ -792,7 +823,7 @@ function renderGifts(){
     : '<span class="num">'+total+' votant'+(total>1?'s':'')+' sur '+present().length+'</span>'+(notYet.length?' · pas encore voté : '+notYet.map(esc).join(", "):' · tout le monde a voté !');
   const mine=me?state.votes[me]:null;
   $("gifts").innerHTML = state.gifts.length
-    ? state.gifts.map(g=>'<div class="gift"><div class="g"><b>'+esc(g.label)+'</b><small>reçu par '+esc(g.who)+'</small></div><div class="takers"><button type="button" class="vote" data-vote="'+esc(g.id)+'" aria-pressed="'+(mine===g.id)+'">'+(mine===g.id?'✓ Mon vote':'Voter')+'</button>'+(w?'<button type="button" class="x" data-del-gift="'+esc(g.id)+'" aria-label="Retirer ce cadeau">×</button>':'')+'</div></div>').join("")
+    ? state.gifts.map(g=>'<div class="gift"><div class="g"><b>'+esc(g.label)+'</b><small>reçu par '+esc(g.who)+'</small></div><div class="takers"><button type="button" class="vote" data-vote="'+esc(g.id)+'" aria-pressed="'+(mine===g.id)+'">'+(mine===g.id?'✓ Mon vote':'Voter')+'</button>'+rmBtn("gift:"+g.id,"Retirer ce cadeau")+'</div></div>').join("")
     : '<p class="empty">Aucun cadeau inscrit pour l\'instant. Choisis ton prénom en haut, puis ajoute le cadeau que tu as reçu.</p>';
 }
 
@@ -901,6 +932,10 @@ document.addEventListener("click",e=>{
     act("↩️ "+c.who+" ne ramène plus : "+itemById(c.item).label,{t:"unclaim",item:c.item,who:c.who});return}
   if(d.present){const p=d.present,off=state.absent.includes(p);
     act((off?"✅ ":"❌ ")+p+(off?" sera là":" ne sera pas là"),{t:"absent",p,on:!off});return}
+  if(d.rm){
+    if(armed!==d.rm){armed=d.rm;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;renderAll()},4000);renderAll();return}
+    armed=null;clearTimeout(armTimer);doRemove(d.rm);return}
+  if(d.unhide){for(const c of MENU)for(const it of c.items)if(it.id===d.unhide){act("↩️ Remis au menu : "+it.label,{t:"hide",id:it.id,on:false});return}}
   if(d.delExtra!==undefined){const x=state.extras[+d.delExtra];if(!x)return;
     act("Dépense retirée : "+x.label,{t:"delExtra",key:xkey(x)});return}
   if(d.editDate!==undefined){editingDate=true;renderFacts();return}
